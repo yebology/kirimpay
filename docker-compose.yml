@@ -1,0 +1,54 @@
+# KirimPay — Docker Compose (PostgreSQL + Backend + Frontend)
+# Usage: docker compose up -d
+
+services:
+  # --- PostgreSQL Database ---
+  postgres:
+    image: postgres:16-alpine
+    container_name: kirimpay-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kirimpay
+      POSTGRES_PASSWORD: kirimpay_secret
+      POSTGRES_DB: kirimpay_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kirimpay -d kirimpay_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --- Backend (Python + FastAPI) ---
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: kirimpay-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # --- Frontend (Next.js PWA) ---
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    container_name: kirimpay-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
