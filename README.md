@@ -155,29 +155,56 @@ kirimpay/
 │   │   └── src/lib.rs
 │   └── Cargo.toml
 │
-├── backend/
+├── backend/                       # Clean Architecture (Python + FastAPI)
 │   ├── app/
-│   │   ├── api/routes/
-│   │   │   ├── transfer.py        # POST /api/transfer — initiate remittance
-│   │   │   ├── rules.py           # CRUD split rules
-│   │   │   ├── credit.py          # GET credit score + loan eligibility
-│   │   │   ├── agent.py           # Agentic payment config + status
-│   │   │   └── health.py
-│   │   ├── services/
-│   │   │   ├── remittance.py      # Core transfer orchestration
-│   │   │   ├── credit_scoring.py  # Score calculation from on-chain history
-│   │   │   ├── rate_monitor.py    # MYR/SGD→IDR rate tracking
-│   │   │   ├── agent_executor.py  # x402 agentic payment logic
-│   │   │   └── onramp.py          # MoneyGram/QRIS integration
-│   │   ├── clients/
-│   │   │   ├── stellar.py         # Stellar SDK client
-│   │   │   ├── soroban.py         # Soroban contract invocation
-│   │   │   ├── moneygram.py       # MoneyGram API client
-│   │   │   └── rate_api.py        # Exchange rate data source
-│   │   ├── models/                # SQLAlchemy ORM
-│   │   ├── schemas/               # Pydantic request/response
-│   │   └── core/                  # Config, database, security
-│   ├── main.py
+│   │   ├── api/                   # API layer (thin controllers)
+│   │   │   ├── deps.py           # FastAPI dependencies (DI, auth, session)
+│   │   │   ├── middleware.py     # CORS + exception handlers
+│   │   │   ├── response.py      # Standardized JSON response envelope
+│   │   │   └── routes/
+│   │   │       ├── health.py     # GET /api/health
+│   │   │       ├── transfer.py   # POST /api/transfer — initiate remittance
+│   │   │       ├── rules.py      # CRUD split rules
+│   │   │       ├── credit.py     # GET credit score + loan eligibility
+│   │   │       ├── savings.py    # Savings vault operations
+│   │   │       └── agent.py      # Agentic payment config + status
+│   │   ├── clients/              # External service clients
+│   │   │   ├── stellar.py       # Stellar SDK client (Horizon + RPC)
+│   │   │   ├── soroban.py       # Soroban contract invocation
+│   │   │   ├── moneygram.py     # MoneyGram API client (mock)
+│   │   │   ├── rate_api.py      # Exchange rate data source
+│   │   │   └── telegram.py      # Push notification client
+│   │   ├── core/                 # Application core
+│   │   │   ├── config.py        # Pydantic Settings — loads .env
+│   │   │   ├── database.py      # SQLAlchemy async engine + session
+│   │   │   ├── exceptions.py    # AppError class
+│   │   │   └── security.py      # Wallet signature verification
+│   │   ├── models/               # SQLAlchemy ORM models
+│   │   │   ├── user.py
+│   │   │   ├── transfer.py
+│   │   │   ├── split_rule.py
+│   │   │   ├── credit_score.py
+│   │   │   └── savings_vault.py
+│   │   ├── repositories/         # Database access layer (async)
+│   │   │   ├── user.py
+│   │   │   ├── transfer.py
+│   │   │   ├── split_rule.py
+│   │   │   ├── credit_score.py
+│   │   │   └── savings_vault.py
+│   │   ├── schemas/              # Pydantic request/response schemas
+│   │   │   ├── requests.py
+│   │   │   └── responses.py
+│   │   ├── services/             # Business logic (orchestration)
+│   │   │   ├── remittance.py    # Core transfer orchestration
+│   │   │   ├── credit_scoring.py # Score calculation from on-chain history
+│   │   │   ├── rate_monitor.py  # MYR/SGD→IDR rate tracking
+│   │   │   ├── agent_executor.py # x402 agentic payment logic
+│   │   │   ├── split_rule.py    # Split rule CRUD + validation
+│   │   │   └── savings.py       # Savings vault operations
+│   │   └── constants.py          # Transfer statuses, credit tiers, config
+│   ├── seeds/                    # Database seeding (demo data)
+│   ├── scripts/                  # CLI scripts
+│   ├── main.py                   # FastAPI app entry point + lifespan
 │   ├── requirements.txt
 │   └── Dockerfile
 │
@@ -191,12 +218,16 @@ kirimpay/
 │   │   └── history/page.tsx       # Transfer history
 │   ├── components/
 │   │   ├── ui/                    # shadcn/ui components
-│   │   ├── send/                  # Transfer flow components
-│   │   ├── rules/                 # Split rule editor
-│   │   └── credit/                # Credit score visualizer
+│   │   ├── layout/                # App shell, nav, header
+│   │   ├── providers/             # Theme, wallet providers
+│   │   └── shared/                # Reusable components
 │   ├── lib/
 │   │   ├── stellar.ts             # Stellar SDK (browser)
-│   │   └── api.ts                 # Backend API client
+│   │   ├── api.ts                 # Backend API client
+│   │   ├── format.ts              # Currency/date formatting
+│   │   └── utils.ts               # General utilities
+│   ├── types/                     # TypeScript type definitions
+│   ├── constants/                 # App constants
 │   ├── public/
 │   │   └── manifest.json          # PWA manifest
 │   ├── next.config.ts

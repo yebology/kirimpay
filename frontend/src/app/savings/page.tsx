@@ -1,14 +1,14 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { PiggyBank, Lock, TrendingUp, Calendar } from "lucide-react";
+import { PiggyBank, Lock, TrendingUp, Target, Sparkles } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 import { MOCK_SAVINGS_VAULT } from "@/lib/mock-data";
 
 /**
  * Savings vault page — view balance, progress toward goal, yield status.
+ * Designed to motivate TKI to keep saving (gamification-lite).
  */
 export default function SavingsPage() {
   const vault = MOCK_SAVINGS_VAULT;
@@ -20,41 +20,55 @@ export default function SavingsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-4 md:mx-auto md:max-w-lg">
-        <h1 className="text-lg font-bold">Savings Vault</h1>
+      <div className="space-y-4 md:mx-auto md:max-w-lg animate-fade-in">
+        <div>
+          <h1 className="text-lg font-bold">Savings Vault 🏦</h1>
+          <p className="text-xs text-muted-foreground">Your money grows here, safely locked</p>
+        </div>
 
         {/* Balance Card */}
-        <Card className="bg-primary text-white">
-          <CardContent className="pt-6">
+        <Card className="balance-gradient text-white overflow-hidden relative">
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute -top-8 -right-8 h-32 w-32 rounded-full bg-white/20" />
+          </div>
+          <CardContent className="relative pt-6 pb-5">
             <div className="flex items-center gap-2">
-              <PiggyBank className="h-5 w-5 opacity-80" />
-              <span className="text-sm opacity-80">Total Saved</span>
+              <PiggyBank className="h-5 w-5 opacity-90" />
+              <span className="text-sm font-medium opacity-90">Total Saved</span>
             </div>
             <p className="mt-2 text-3xl font-bold">
               {formatCurrency(vault.balance, "IDR")}
             </p>
             <div className="mt-4">
               <div className="flex items-center justify-between text-xs opacity-80">
-                <span>Goal: {formatCurrency(vault.targetAmount, "IDR")}</span>
-                <span>{progressPct}%</span>
+                <span className="flex items-center gap-1">
+                  <Target className="h-3 w-3" />
+                  Goal: {formatCurrency(vault.targetAmount, "IDR")}
+                </span>
+                <span className="font-bold">{progressPct}%</span>
               </div>
-              <Progress value={progressPct} className="mt-1.5 h-2 [&_[data-slot=progress-track]]:bg-white/20 [&_[data-slot=progress-indicator]]:bg-white" />
+              <Progress value={progressPct} className="mt-2 h-2.5 [&_[data-slot=progress-track]]:bg-white/20 [&_[data-slot=progress-indicator]]:bg-white rounded-full" />
             </div>
+            {progressPct >= 50 && (
+              <p className="mt-2 text-xs opacity-80 flex items-center gap-1">
+                <Sparkles className="h-3 w-3" />
+                Great progress! Keep going 💪
+              </p>
+            )}
           </CardContent>
         </Card>
 
         {/* Status Cards */}
-        <div className="grid grid-cols-2 gap-3">
-          <Card>
+        <div className="grid grid-cols-2 gap-3 animate-slide-up">
+          <Card className="hover:shadow-sm transition-shadow">
             <CardContent className="pt-4 pb-4">
-              <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">Lock</span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/10 mb-2">
+                <Lock className="h-4 w-4 text-amber-500" />
               </div>
-              <p className="mt-1 text-sm font-medium">
-                {isLocked ? "Locked" : "Unlocked"}
+              <p className="text-sm font-bold">
+                {isLocked ? "🔒 Locked" : "🔓 Unlocked"}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Until{" "}
                 {lockDate.toLocaleDateString("id-ID", {
                   month: "short",
@@ -64,53 +78,59 @@ export default function SavingsPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="hover:shadow-sm transition-shadow">
             <CardContent className="pt-4 pb-4">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">Yield</span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/10 mb-2">
+                <TrendingUp className="h-4 w-4 text-emerald-500" />
               </div>
-              <p className="mt-1 text-sm font-medium">
-                {vault.yieldEnabled ? "Active" : "Off"}
+              <p className="text-sm font-bold">
+                {vault.yieldEnabled ? "📈 Active" : "Off"}
               </p>
-              <p className="text-xs text-muted-foreground">
-                {vault.yieldEnabled ? "via Blend Protocol" : "Enable to earn"}
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {vault.yieldEnabled ? "Earning via Blend" : "Enable to earn"}
               </p>
             </CardContent>
           </Card>
         </div>
 
         {/* How It Works */}
-        <Card>
+        <Card className="animate-slide-up">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">How It Works</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-start gap-3">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                 1
               </div>
-              <p className="text-sm text-muted-foreground">
-                30% of every transfer auto-deposits here via smart contract
-              </p>
+              <div>
+                <p className="text-sm font-medium">Auto-deposit</p>
+                <p className="text-xs text-muted-foreground">
+                  30% of every transfer goes here automatically
+                </p>
+              </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                 2
               </div>
-              <p className="text-sm text-muted-foreground">
-                Funds are time-locked until your goal date — no impulse
-                withdrawals
-              </p>
+              <div>
+                <p className="text-sm font-medium">Time-locked</p>
+                <p className="text-xs text-muted-foreground">
+                  Can't withdraw until goal date — no impulse spending
+                </p>
+              </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                 3
               </div>
-              <p className="text-sm text-muted-foreground">
-                Optional yield via Blend Protocol earns passive income on your
-                savings
-              </p>
+              <div>
+                <p className="text-sm font-medium">Earn yield</p>
+                <p className="text-xs text-muted-foreground">
+                  Optional: earn passive income via Blend Protocol
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>

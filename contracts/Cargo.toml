@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "split-contract",
+    "credit-registry",
+    "savings-vault",
+    "escrow",
+    "mock-token",
+]
+
+[workspace.dependencies]
+soroban-sdk = "22.0.0"

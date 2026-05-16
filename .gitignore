@@ -28,3 +28,6 @@ venv/
 
 # Misc
 *.log
+
+# Research (internal notes, not for repo)
+research/

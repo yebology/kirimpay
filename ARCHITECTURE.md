@@ -1,5 +1,17 @@
 # KirimPay — Architecture
 
+## Sub-Architecture Documents
+
+For detailed layer-specific documentation, see:
+
+| Document | Location | Contents |
+|----------|----------|----------|
+| **Frontend** | [`frontend/FRONTEND_ARCHITECTURE.md`](./frontend/FRONTEND_ARCHITECTURE.md) | Next.js pages, components, API client, patterns |
+| **Backend** | [`backend/BACKEND_ARCHITECTURE.md`](./backend/BACKEND_ARCHITECTURE.md) | Clean architecture layers, API endpoints, services |
+| **Smart Contracts** | [`contracts/CONTRACT_ARCHITECTURE.md`](./contracts/CONTRACT_ARCHITECTURE.md) | Soroban contracts, state, functions, scoring formula |
+
+---
+
 ## System Overview
 
 KirimPay is a three-layer system: **PWA Frontend** → **Backend API** → **Stellar/Soroban On-chain**.
@@ -381,6 +393,103 @@ impl AgenticEscrow {
     pub fn cancel(env: Env, owner: Address, escrow_id: u64);
 }
 ```
+
+---
+
+## Backend Clean Architecture
+
+The backend follows **Clean Architecture** with strict layer separation. Same pattern as [killswitch](https://github.com/yebology/killswitch).
+
+```
+backend/
+├── app/
+│   ├── api/                        # API layer (thin controllers)
+│   │   ├── deps.py                # FastAPI dependencies (DI, auth, session)
+│   │   ├── middleware.py          # CORS + exception handlers
+│   │   ├── response.py           # Standardized JSON response envelope
+│   │   └── routes/
+│   │       ├── __init__.py        # Route aggregator (prefix /api)
+│   │       ├── health.py         # GET /api/health
+│   │       ├── transfer.py       # POST /api/transfer — initiate remittance
+│   │       ├── rules.py          # CRUD split rules
+│   │       ├── credit.py         # GET credit score + loan eligibility
+│   │       ├── savings.py        # Savings vault operations
+│   │       └── agent.py          # Agentic payment config + status
+│   │
+│   ├── clients/                   # External service clients
+│   │   ├── stellar.py            # Stellar SDK client (Horizon + RPC)
+│   │   ├── soroban.py            # Soroban contract invocation
+│   │   ├── moneygram.py          # MoneyGram API client (mock for hackathon)
+│   │   ├── rate_api.py           # Exchange rate data source
+│   │   └── telegram.py           # Push notification client
+│   │
+│   ├── core/                      # Application core
+│   │   ├── config.py             # Pydantic Settings — loads .env
+│   │   ├── database.py           # SQLAlchemy async engine + session factory
+│   │   ├── exceptions.py         # AppError class
+│   │   └── security.py           # Wallet signature verification
+│   │
+│   ├── models/                    # SQLAlchemy ORM models
+│   │   ├── user.py               # User: wallet_address, phone, created_at
+│   │   ├── transfer.py           # Transfer: from, to, amount, status, tx_hash
+│   │   ├── split_rule.py         # SplitRule: owner, recipients[], is_active
+│   │   ├── credit_score.py       # CreditScore: score, consistency, savings_ratio
+│   │   └── savings_vault.py      # SavingsVault: balance, target, lock_until
+│   │
+│   ├── repositories/              # Database access layer (async)
+│   │   ├── user.py
+│   │   ├── transfer.py
+│   │   ├── split_rule.py
+│   │   ├── credit_score.py
+│   │   └── savings_vault.py
+│   │
+│   ├── schemas/                   # Pydantic request/response schemas
+│   │   ├── requests.py           # TransferRequest, CreateRuleRequest, etc.
+│   │   └── responses.py          # TransferResponse, CreditScoreResponse, etc.
+│   │
+│   ├── services/                  # Business logic (orchestration)
+│   │   ├── remittance.py         # Core transfer orchestration (validate → on-ramp → split → off-ramp)
+│   │   ├── credit_scoring.py     # Score calculation from on-chain history
+│   │   ├── rate_monitor.py       # MYR/SGD→IDR rate tracking (background)
+│   │   ├── agent_executor.py     # x402 agentic payment logic
+│   │   ├── split_rule.py         # Split rule CRUD + validation
+│   │   └── savings.py            # Savings vault operations
+│   │
+│   └── constants.py               # Transfer statuses, credit tiers, rate config
+│
+├── seeds/                         # Database seeding (demo data)
+├── scripts/                       # CLI scripts (rate simulator, etc.)
+├── main.py                        # FastAPI app entry point + lifespan
+├── requirements.txt
+├── Dockerfile
+└── .env
+```
+
+### Layer Rules (Strict)
+
+| Layer | Responsibility | Can Import From |
+|-------|---------------|-----------------|
+| **Routes** (api/routes/) | Parse request, call service, return response | Services, Schemas, Deps |
+| **Services** (services/) | Business logic, orchestration, domain rules | Repositories, Clients, Schemas, Models |
+| **Repositories** (repositories/) | Database CRUD only. Async. No logic. | Models, Core (database) |
+| **Clients** (clients/) | External API calls. Isolated, mockable. | Core (config) |
+| **Schemas** (schemas/) | Request validation, response serialization | (standalone) |
+| **Models** (models/) | Table structure definition only | (standalone) |
+| **Core** (core/) | Config, DB engine, security, exceptions | (standalone) |
+
+### Dependency Flow
+```
+Routes → Services → Repositories → Models
+                  → Clients (external APIs)
+Schemas used at Routes (validation) and Services (data transfer)
+```
+
+### Key Patterns
+- **Dependency Injection**: FastAPI `Depends()` for session, auth, services
+- **Standardized Response**: `{ success: bool, data: T | null, error: string | null }`
+- **Session-per-Request**: Fresh async DB session per request via dependency
+- **Background Tasks**: Rate monitor + agentic executor run via lifespan events
+- **Constants file**: All status enums, tier definitions, config values in one place
 
 ---
 
